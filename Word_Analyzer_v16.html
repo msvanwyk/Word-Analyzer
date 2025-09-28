@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Word Analyzer</title>
+<style>
+        body {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 2.5rem;
+            font-weight: 700;
+        }
+
+        .header p {
+            margin: 10px 0 0 0;
+            opacity: 0.9;
+            font-size: 1.1rem;
+        }
+
+        .input-section {
+            padding: 30px;
+            background: #f8f9ff;
+            border-bottom: 1px solid #e0e6ff;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 15px 20px;
+            border: 2px solid #e0e6ff;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            transition: all 0.3s ease;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #4facfe;
+            box-shadow: 0 0 0 3px rgba(79, 172, 254, 0.1);
+        }
+
+        .analyze-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .analyze-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .results {
+            padding: 30px;
+            display: none;
+        }
+
+        .analysis-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .analysis-card {
+            background: #f8f9ff;
+            border-radius: 15px;
+            padding: 25px;
+            border-left: 5px solid #4facfe;
+        }
+
+        .analysis-card h3 {
+            margin: 0 0 15px 0;
+            color: #2d3748;
+            font-size: 1.3rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .analysis-card .icon {
+            font-size: 1.5rem;
+        }
+
+        .breakdown-display {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin: 20px 0;
+            border: 2px solid #e0e6ff;
+        }
+
+        .word-display {
+            font-size: 2rem;
+            font-weight: 600;
+            text-align: center;
+            margin-bottom: 20px;
+            letter-spacing: 2px;
+        }
+
+        .vowel {
+            background: #ffd93d;
+            padding: 2px 4px;
+            border-radius: 4px;
+            text-decoration: underline;
+            text-decoration-color: #ff6b6b;
+            text-decoration-thickness: 3px;
+        }
+
+        .prefix {
+            background: #a8e6cf;
+            padding: 2px 6px;
+            border-radius: 6px;
+            margin-right: 2px;
+        }
+
+        .suffix {
+            background: #ffaaa5;
+            padding: 2px 6px;
+            border-radius: 6px;
+            margin-left: 2px;
+        }
+
+        .root {
+            background: #87ceeb;
+            padding: 2px 6px;
+            border-radius: 6px;
+        }
+
+        .syllable {
+            display: inline-block;
+            margin: 5px;
+            padding: 8px 12px;
+            background: #e8f4fd;
+            border: 2px solid #4facfe;
+            border-radius: 8px;
+            font-weight: 600;
+        }
+
+        .info-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #e0e6ff;
+        }
+
+        .info-item:last-child {
+            border-bottom: none;
+        }
+
+        .info-label {
+            font-weight: 600;
+            color: #4a5568;
+        }
+
+        .info-value {
+            color: #2d3748;
+            font-weight: 500;
+        }
+
+        .strategies-section {
+            background: #f0f8ff;
+            border-radius: 15px;
+            padding: 25px;
+            margin-top: 20px;
+        }
+
+        .strategy-tip {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            margin: 10px 0;
+            border-left: 4px solid #4facfe;
+        }
+
+        .strategy-tip strong {
+            color: #2d3748;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+<div class="header">
+<h1>🚀 Word Analyzer</h1>
+<p>Decode any word using advanced linguistic strategies</p>
+</div>
+<div class="input-section">
+<div class="input-group">
+<input id="wordInput" maxlength="50" placeholder="Enter a word to analyze..." type="text"/>
+<button class="analyze-btn" onclick="analyzeWord()">Analyze Word</button>
+</div>
+</div>
+<div class="results" id="results">
+<div class="breakdown-display">
+<div class="word-display" id="wordDisplay"></div>
+</div>
+<div class="analysis-grid">
+<div class="analysis-card">
+<h3><span class="icon">🔍</span>Prefix &amp; Suffix Analysis</h3>
+<div id="morphemeAnalysis"></div>
+</div>
+<div class="analysis-card">
+<h3><span class="icon">🔤</span>Syllable Breakdown</h3>
+<div id="syllableAnalysis"></div>
+</div>
+<div class="analysis-card">
+<h3><span class="icon">🎵</span>Vowel Sounds</h3>
+<div id="vowelAnalysis"></div>
+</div>
+<div class="analysis-card">
+<h3><span class="icon">📊</span>Word Statistics</h3>
+<div class="analysis-card">
+<h3><span class="icon">📖</span>Word Definition</h3>
+<div id="wordDefinition"></div>
+<button class="analyze-btn" style="margin-top:10px;" onclick="getDefinition()">Get Definition</button>
+</div>
+
+<div id="wordStats"></div>
+</div>
+</div>
+<div class="strategies-section">
+<h3>🎯 Word Analyzer Strategies Applied</h3>
+<div id="strategiesUsed"></div>
+</div>
+</div>
+</div>
+<script>
+// REWARDS Program Prefixes with definitions
+        const prefixes = {
+            'un': 'not, opposite of',
+            're': 'again, back',
+            'con': 'with, together',
+            'com': 'with, together',
+            'in': 'not, into',
+            'im': 'not, into',
+            'il': 'not',
+            'ir': 'not',
+            'dis': 'not, opposite of',
+            'en': 'to make, put into',
+            'em': 'to make, put into',
+            'non': 'not',
+            'over': 'too much, above',
+            'mis': 'wrongly, badly',
+            'sub': 'under, below',
+            'pre': 'before',
+            'inter': 'between, among',
+            'fore': 'before, in front',
+            'de': 'opposite, remove',
+            'trans': 'across, beyond',
+            'super': 'above, beyond',
+            'semi': 'half, partly',
+            'anti': 'against',
+            'mid': 'middle',
+            'under': 'below, too little',
+            'out': 'beyond, more than',
+            'co': 'with, together',
+            'pro': 'forward, in favor of',
+            'ex': 'out of, former',
+            'bi': 'two',
+            'tri': 'three',
+            'uni': 'one',
+            'multi': 'many',
+            'auto': 'self',
+            'micro': 'small',
+            'tele': 'far, distant',
+            'mono': 'one, single',
+            'poly': 'many',
+            'mega': 'large, great',
+            'mini': 'small',
+            'macro': 'large',
+            'neo': 'new',
+            'pseudo': 'false',
+            'hyper': 'over, excessive',
+            'ultra': 'beyond, extreme'
+        };
+
+        // REWARDS Program Suffixes with definitions
+        const suffixes = {
+            'ed': 'past tense',
+            'ing': 'present participle',
+            'er': 'one who, more',
+            'est': 'most',
+            'ly': 'in a manner',
+            's': 'plural, present tense',
+            'es': 'plural, present tense',
+            'tion': 'act or process',
+            'sion': 'act or process',
+            'ness': 'state of being',
+            'ment': 'result, condition',
+            'ful': 'full of',
+            'less': 'without',
+            'able': 'capable of being',
+            'ible': 'capable of being',
+            'ous': 'full of, having',
+            'ious': 'full of, having',
+            'al': 'relating to',
+            'ic': 'relating to',
+            'ive': 'tending to',
+            'ary': 'relating to',
+            'ory': 'relating to',
+            'ity': 'state of being',
+            'ty': 'state of being',
+            'age': 'act of, collection',
+            'ance': 'state of being',
+            'ence': 'state of being',
+            'ship': 'state of being',
+            'hood': 'state of being',
+            'ward': 'in direction of',
+            'wise': 'in manner of',
+            'like': 'similar to',
+            'y': 'having quality of',
+            'en': 'made of, to make',
+            'ize': 'to make, cause',
+            'ise': 'to make, cause',
+            'ate': 'to make, cause',
+            'fy': 'to make, cause',
+            'an': 'relating to',
+            'ian': 'relating to',
+            'ist': 'one who',
+            'ism': 'belief, practice'
+        };
+
+        const vowels = ['a', 'e', 'i', 'o', 'u', 'y'];
+
+        function analyzeWord() {
+            const word = document.getElementById('wordInput').value.toLowerCase().trim();
+            
+            if (!word) {
+                alert('Please enter a word to analyze!');
+                return;
+            }
+
+            if (!/^[a-zA-Z]+$/.test(word)) {
+                alert('Please enter only letters!');
+                return;
+            }
+
+            document.getElementById('results').style.display = 'block';
+            
+            // Display word with vowels highlighted
+            displayWordWithVowels(word);
+            
+            // Analyze morphemes (prefixes/suffixes)
+            analyzeMorphemes(word);
+            
+            // Analyze syllables
+            analyzeSyllables(word);
+            
+            // Analyze vowels
+            analyzeVowels(word);
+            
+            // Show word statistics
+            showWordStats(word);
+            
+            // Show strategies used
+            showStrategies(word);
+        }
+
+        function displayWordWithVowels(word) {
+            let display = '';
+            for (let char of word) {
+                if (vowels.includes(char)) {
+                    display += `<span class="vowel">${char}</span>`;
+                } else {
+                    display += char;
+                }
+            }
+            document.getElementById('wordDisplay').innerHTML = display.toUpperCase();
+        }
+
+        function analyzeMorphemes(word) {
+            let prefix = '';
+            let suffix = '';
+            let root = word;
+            let prefixDef = '';
+            let suffixDef = '';
+
+            // Find prefix - sort by length (longest first) for better matching
+            const prefixKeys = Object.keys(prefixes).sort((a, b) => b.length - a.length);
+            for (let pre of prefixKeys) {
+                if (word.startsWith(pre) && word.length > pre.length + 2) { // Ensure meaningful root remains
+                    prefix = pre;
+                    prefixDef = prefixes[pre];
+                    root = word.substring(pre.length);
+                    break;
+                }
+            }
+
+            // Find suffix - sort by length (longest first) for better matching
+            const suffixKeys = Object.keys(suffixes).sort((a, b) => b.length - a.length);
+            for (let suf of suffixKeys) {
+                if (root.endsWith(suf) && root.length > suf.length) { // Allow shorter roots for common patterns
+                    suffix = suf;
+                    suffixDef = suffixes[suf];
+                    root = root.substring(0, root.length - suf.length);
+                    break;
+                }
+            }
+
+            let morphemeDisplay = '<div style="font-size: 1.5rem; text-align: center; margin: 15px 0;">';
+            
+            if (prefix) {
+                morphemeDisplay += `<span class="prefix">${prefix}</span>`;
+            }
+            
+            morphemeDisplay += `<span class="root">${root}</span>`;
+            
+            if (suffix) {
+                morphemeDisplay += `<span class="suffix">${suffix}</span>`;
+            }
+            
+            morphemeDisplay += '</div>';
+
+            let analysis = morphemeDisplay;
+            
+            if (prefix || suffix) {
+                analysis += '<div>';
+                if (prefix) {
+                    analysis += `<div class="info-item"><span class="info-label">Prefix:</span> <span class="info-value">${prefix} (${prefixDef})</span></div>`;
+                }
+                analysis += `<div class="info-item"><span class="info-label">Root:</span> <span class="info-value">${root}</span></div>`;
+                if (suffix) {
+                    analysis += `<div class="info-item"><span class="info-label">Suffix:</span> <span class="info-value">${suffix} (${suffixDef})</span></div>`;
+                }
+                analysis += '</div>';
+            } else {
+                analysis += '<p style="text-align: center; color: #666;">No REWARDS prefixes or suffixes found</p>';
+            }
+
+            document.getElementById('morphemeAnalysis').innerHTML = analysis;
+        }
+
+        
+// --- Exceptions for tricky words (REWARDS alignment) ---
+const SYLLABLE_EXCEPTIONS = {
+    "chocolate": ['choc', 'o', 'late'],
+    "favorite": ['fa', 'vor', 'ite'],
+    "separate": ['sep', 'a', 'rate'],
+    "memory": ['mem', 'o', 'ry'],
+    "general": ['gen', 'er', 'al'],
+    "literature": ['lit', 'er', 'a', 'ture'],
+    "temperature": ['tem', 'per', 'a', 'ture'],
+    "everybody": ['ev', 'ry', 'bod', 'y'],
+    "average": ['av', 'er', 'age'],
+    "different": ['dif', 'fer', 'ent'],
+    "interesting": ['in', 'ter', 'est', 'ing'],
+    "camera": ['cam', 'er', 'a'],
+    "family": ['fam', 'i', 'ly'],
+    "business": ['busi', 'ness'],
+    "constitution": ['con', 'sti', 'tu', 'tion'],
+    "diary": ['di', 'a', 'ry'],
+    "reliable": ['re', 'li', 'a', 'ble'],
+    "congruency": ['con', 'gru', 'enc', 'y'],
+    "transitional": ['trans', 'i', 'tion', 'al']
+,
+    "undetermined": ['un', 'de', 'ter', 'mined'],
+    "determined": ['de', 'ter', 'mined'],
+    "advanced": ['ad', 'vanced'],
+    "example": ['ex', 'am', 'ple'],
+    "separated": ['sep', 'a', 'rat', 'ed'],
+    "traveled": ['trav', 'eled'],
+    "wanted": ['want', 'ed'],
+    "stopped": ['stopped'],
+    "needed": ['need', 'ed'],
+    "decided": ['de', 'cid', 'ed'],
+    "complicated": ['com', 'pli', 'cat', 'ed'],
+    "simplified": ['sim', 'pli', 'fied']
+,
+    "lovely": ["love", "ly"]
+};
+
+// --- Master syllable analyzer ---
+function analyzeSyllables(word) {
+    const syllables = breakIntoSyllables(word);
+
+    let display = '<div style="text-align: center; margin: 15px 0;">';
+    syllables.forEach(syl => {
+        display += `<span class="syllable">${syl}</span>`;
+    });
+    display += '</div>';
+
+    display += `<div class="info-item"><span class="info-label">Syllable Count:</span> <span class="info-value">${syllables.length}</span></div>`;
+    display += `<div class="info-item"><span class="info-label">Pattern:</span> <span class="info-value">${syllables.join(' • ')}</span></div>`;
+
+    document.getElementById('syllableAnalysis').innerHTML = display;
+}
+
+// --- Core syllable breaker ---
+function breakIntoSyllables(word) {
+
+    // Special handling for -ed endings in American English
+    if (word.endsWith("ed")) {
+        let base = word.slice(0, -2);
+        let lastChar = base[base.length - 1];
+        if (lastChar === "t" || lastChar === "d") {
+            // -ed forms its own syllable (wanted -> want • ed, decided -> de • cid • ed)
+            return [...breakIntoSyllables(base), "ed"];
+        } else {
+            // -ed does not add a syllable (jumped -> jumped, traveled -> trav • eled)
+            let baseSylls = breakIntoSyllables(base);
+            // Attach 'ed' to the last syllable
+            baseSylls[baseSylls.length - 1] += "ed";
+            return baseSylls;
+        }
+    }
+
+
+    word = word.toLowerCase();
+
+    // Check exceptions
+    if (SYLLABLE_EXCEPTIONS[word]) {
+        return SYLLABLE_EXCEPTIONS[word];
+    }
+
+    const count = countSyllables(word);
+
+    if (count <= 1) return [word];
+
+    // Handle special endings
+    if (word.endsWith("able")) return [...breakIntoSyllables(word.slice(0, -4)), "a", "ble"];
+    if (word.endsWith("ible")) return [...breakIntoSyllables(word.slice(0, -4)), "i", "ble"];
+    if (word.endsWith("ian")) return [...breakIntoSyllables(word.slice(0, -3)), "i", "an"];
+    if (word.endsWith("eous")) return [...breakIntoSyllables(word.slice(0, -4)), "e", "ous"];
+
+        // Special handling for -ing endings
+    if (word.endsWith("ing")) {
+        let base = word.slice(0, -3);
+        return [...breakIntoSyllables(base), "ing"];
+    }
+
+    // Special handling for -tion and -sion endings
+    if (word.endsWith("tion")) {
+        let base = word.slice(0, -4);
+        return [...breakIntoSyllables(base), "tion"];
+    }
+    if (word.endsWith("sion")) {
+        let base = word.slice(0, -4);
+        return [...breakIntoSyllables(base), "sion"];
+    }
+
+    // Special handling for -le endings (C+le words)
+    if (/[^aeiou]le$/.test(word) && word.length > 2) {
+        let base = word.slice(0, -2);
+        return [...breakIntoSyllables(base), "le"];
+    }
+
+    // Special handling for silent 'e' at the end
+    if (word.endsWith("e") && word.length > 2 && !/(le|able|ible)$/.test(word)) {
+        let base = word.slice(0, -1);
+        return breakIntoSyllables(base);
+    }
+
+    // Special handling for known prefixes
+    const prefixKeys = Object.keys(prefixes).sort((a, b) => b.length - a.length);
+    for (let pre of prefixKeys) {
+        if (word.startsWith(pre) && word.length > pre.length + 1) {
+            return [pre, ...breakIntoSyllables(word.slice(pre.length))];
+        }
+    }
+
+// Default: split by vowel sounds with VC/CV rules
+    return divideByVCV(word, count);
+}
+
+// --- Count vowel sounds (handles teams, silent e, le endings) ---
+function countSyllables(word) {
+    const vowelTeams = ["ai","ay","au","aw","ea","ee","ei","ey","ie","oa","oe","oi","oo","ou","ow","ue","ui"];
+    let count = 0, i = 0, prevVowel = false;
+
+    while (i < word.length) {
+        let pair = word.slice(i, i+2);
+        if (vowelTeams.includes(pair)) {
+            count++; i += 2; prevVowel = true; continue;
+        }
+        let c = word[i];
+        if (vowels.includes(c)) {
+            if (!prevVowel) count++;
+            prevVowel = true;
+        } else {
+            prevVowel = false;
+        }
+        i++;
+    }
+
+    // Adjustments
+    if (word.endsWith("e") && count > 1 && !/(le|able|ible)$/.test(word)) count--; // silent e
+    if (/[^aeiou]le$/.test(word)) count++; // consonant+le
+
+    return Math.max(count, 1);
+}
+
+// --- Divide word by VC/CV syllable rules ---
+function divideByVCV(word, target) {
+    let sylls = [];
+    let current = "";
+
+    for (let i = 0; i < word.length; i++) {
+        current += word[i];
+        if (vowels.includes(word[i])) {
+            if (i+2 < word.length && !vowels.includes(word[i+1]) && vowels.includes(word[i+2])) {
+                sylls.push(current);
+                current = "";
+            } else if (i+3 < word.length && !vowels.includes(word[i+1]) && !vowels.includes(word[i+2]) && vowels.includes(word[i+3])) {
+                sylls.push(current + word[i+1]);
+                current = "";
+                i++;
+            }
+        }
+    }
+    if (current) sylls.push(current);
+
+    // fallback
+    if (sylls.length !== target) {
+        return distributeEvenly(word, target);
+    }
+    return sylls;
+}
+
+// --- Even distribution fallback ---
+function distributeEvenly(word, target) {
+    let avg = Math.floor(word.length / target);
+    let rem = word.length % target;
+    let start = 0, parts = [];
+    for (let i = 0; i < target; i++) {
+        let len = avg + (i < rem ? 1 : 0);
+        parts.push(word.slice(start, start+len));
+        start += len;
+    }
+    return parts;
+}
+
+
+function analyzeVowels(word) {
+            const vowelSounds = [];
+            const vowelPositions = [];
+            
+            for (let i = 0; i < word.length; i++) {
+                if (vowels.includes(word[i].toLowerCase())) {
+                    vowelSounds.push(word[i].toLowerCase());
+                    vowelPositions.push(i + 1);
+                }
+            }
+
+            let display = `<div class="info-item"><span class="info-label">Vowel Count:</span> <span class="info-value">${vowelSounds.length}</span></div>`;
+            display += `<div class="info-item"><span class="info-label">Vowels Found:</span> <span class="info-value">${vowelSounds.join(', ').toUpperCase()}</span></div>`;
+            display += `<div class="info-item"><span class="info-label">Positions:</span> <span class="info-value">${vowelPositions.join(', ')}</span></div>`;
+            
+            // Vowel pattern analysis
+            let pattern = '';
+            for (let char of word.toLowerCase()) {
+                pattern += vowels.includes(char) ? 'V' : 'C';
+            }
+            display += `<div class="info-item"><span class="info-label">V/C Pattern:</span> <span class="info-value">${pattern}</span></div>`;
+
+            document.getElementById('vowelAnalysis').innerHTML = display;
+        }
+
+        function showWordStats(word) {
+            const consonants = word.toLowerCase().split('').filter(char => !vowels.includes(char)).length;
+            const vowelCount = word.toLowerCase().split('').filter(char => vowels.includes(char)).length;
+            
+            let display = `<div class="info-item"><span class="info-label">Total Letters:</span> <span class="info-value">${word.length}</span></div>`;
+            display += `<div class="info-item"><span class="info-label">Vowels:</span> <span class="info-value">${vowelCount}</span></div>`;
+            display += `<div class="info-item"><span class="info-label">Consonants:</span> <span class="info-value">${consonants}</span></div>`;
+            display += `<div class="info-item"><span class="info-label">Complexity:</span> <span class="info-value">${getComplexity(word)}</span></div>`;
+
+            document.getElementById('wordStats').innerHTML = display;
+        }
+
+        function getComplexity(word) {
+            const syllableCount = breakIntoSyllables(word).length;
+            if (syllableCount === 1) return 'Simple';
+            if (syllableCount === 2) return 'Moderate';
+            if (syllableCount === 3) return 'Complex';
+            return 'Advanced';
+        }
+
+        function showStrategies(word) {
+            const strategies = [];
+            
+            // Check which strategies apply
+            const hasPrefix = Object.keys(prefixes).some(pre => word.startsWith(pre) && word.length > pre.length + 2);
+            const hasSuffix = Object.keys(suffixes).some(suf => word.endsWith(suf) && word.length > suf.length + 1);
+            const syllableCount = breakIntoSyllables(word).length;
+            const vowelCount = word.toLowerCase().split('').filter(char => vowels.includes(char)).length;
+
+            strategies.push({
+                name: 'R - Root Word Recognition',
+                tip: hasPrefix || hasSuffix ? 
+                    'Break the word into prefix + root + suffix to understand meaning' :
+                    'Look for familiar root words within longer words'
+            });
+
+            strategies.push({
+                name: 'E - Examine Vowel Sounds',
+                tip: 'Identify and underline vowel sounds to help with pronunciation'
+            });
+
+            strategies.push({
+                name: 'W - Word Families & Patterns',
+                tip: 'Look for familiar spelling patterns and word families (like -ight, -tion, -ing)'
+            });
+
+            strategies.push({
+                name: 'A - Attack Syllables',
+                tip: syllableCount > 1 ? 
+                    'Break longer words into manageable syllable chunks' :
+                    'For single syllable words, focus on onset and rime patterns'
+            });
+
+            strategies.push({
+                name: 'R - Read Context',
+                tip: 'Use surrounding context clues to confirm word meaning and pronunciation'
+            });
+
+            strategies.push({
+                name: 'D - Dictionary Skills',
+                tip: 'Use phonetic knowledge and dictionary skills as backup when other strategies fail'
+            });
+
+            strategies.push({
+                name: 'S - Sound It Out',
+                tip: 'Apply systematic phonetic decoding from left to right'
+            });
+
+            let display = '';
+            strategies.forEach(strategy => {
+                display += `<div class="strategy-tip"><strong>${strategy.name}:</strong> ${strategy.tip}</div>`;
+            });
+
+            document.getElementById('strategiesUsed').innerHTML = display;
+        }
+
+        // Allow Enter key to trigger analysis
+        document.getElementById('wordInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                analyzeWord();
+            }
+        });
+
+        // Focus input on page load
+        window.onload = function() {
+            document.getElementById('wordInput').focus();
+        };
+    
+
+    const defBox = document.getElementById('wordDefinition');
+    defBox.innerHTML = "<em>Loading definition...</em>";
+    try {
+        const response = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${word}`);
+        if (!response.ok) {
+            defBox.innerHTML = "<span style='color:red;'>No definition found.</span>";
+            return;
+        }
+        const data = await response.json();
+        if (data[0] && data[0].meanings && data[0].meanings.length > 0) {
+            let output = "";
+            data[0].meanings.forEach((meaning) => {
+                output += `<div style="margin-bottom:10px;"><strong>${meaning.partOfSpeech}:</strong><ul>`;
+                meaning.definitions.slice(0,3).forEach(defObj => {
+                    output += `<li>${defObj.definition}</li>`;
+                });
+                output += "</ul></div>";
+            });
+            defBox.innerHTML = output;
+        } else {
+            defBox.innerHTML = "<span style='color:red;'>No definition available.</span>";
+        }
+    } catch (err) {
+        defBox.innerHTML = "<span style='color:red;'>Error fetching definition.</span>";
+    }
+}
+    const defBox = document.getElementById('wordDefinition');
+    defBox.innerHTML = "<em>Loading definition...</em>";
+    try {
+        const response = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${word}`);
+        if (!response.ok) {
+            defBox.innerHTML = "<span style='color:red;'>No definition found.</span>";
+            return;
+        }
+        const data = await response.json();
+        if (data[0] && data[0].meanings && data[0].meanings.length > 0) {
+            const meaning = data[0].meanings[0];
+            const def = meaning.definitions[0].definition;
+            defBox.innerHTML = `<p>${def}</p>`;
+        } else {
+            defBox.innerHTML = "<span style='color:red;'>No definition available.</span>";
+        }
+    } catch (err) {
+        defBox.innerHTML = "<span style='color:red;'>Error fetching definition.</span>";
+    }
+}
+
+
+
+    const defBox = document.getElementById('wordDefinition');
+    defBox.innerHTML = "<em>Loading definition...</em>";
+    try {
+        const response = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${word}`);
+        if (!response.ok) {
+            defBox.innerHTML = "<span style='color:red;'>No definition found.</span>";
+            return;
+        }
+        const data = await response.json();
+        if (data[0] && data[0].meanings && data[0].meanings.length > 0) {
+            let output = "";
+            data[0].meanings.forEach((meaning) => {
+                output += `<div style="margin-bottom:10px;"><strong>${meaning.partOfSpeech}:</strong><ul>`;
+                meaning.definitions.slice(0,3).forEach(defObj => {
+                    output += `<li>${defObj.definition}`;
+                    if (defObj.example) {
+                        output += `<br><em>Example: ${defObj.example}</em>`;
+                    }
+                    output += `</li>`;
+                });
+                output += "</ul></div>";
+            });
+            defBox.innerHTML = output;
+        } else {
+            defBox.innerHTML = "<span style='color:red;'>No definition available.</span>";
+        }
+    } catch (err) {
+        defBox.innerHTML = "<span style='color:red;'>Error fetching definition.</span>";
+    }
+}
+
+
+
+    const defBox = document.getElementById('wordDefinition');
+    defBox.innerHTML = "<em>Loading definition...</em>";
+    try {
+        const response = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${word}`);
+        if (!response.ok) {
+            defBox.innerHTML = "<span style='color:red;'>No definition found.</span>";
+            return;
+        }
+        const data = await response.json();
+        if (data[0]) {
+            let output = "";
+
+            // Show phonetics if available
+            if (data[0].phonetics && data[0].phonetics.length > 0) {
+                const phonetic = data[0].phonetics.find(p => p.text) || {};
+                const audio = data[0].phonetics.find(p => p.audio) || {};
+                if (phonetic.text) {
+                    output += `<p><strong>Phonetic:</strong> ${phonetic.text}</p>`;
+                }
+                if (audio.audio) {
+                    output += `<button onclick="new Audio('${audio.audio}').play()">🔊 Play Pronunciation</button>`;
+                }
+            }
+
+            // Meanings and definitions
+            if (data[0].meanings && data[0].meanings.length > 0) {
+                data[0].meanings.forEach((meaning) => {
+                    output += `<div style="margin-bottom:10px;"><strong>${meaning.partOfSpeech}:</strong><ul>`;
+                    meaning.definitions.slice(0,3).forEach(defObj => {
+                        output += `<li>${defObj.definition}`;
+                        if (defObj.example) {
+                            output += `<br><em>Example: ${defObj.example}</em>`;
+                        }
+                        output += `</li>`;
+                    });
+                    output += "</ul></div>";
+                });
+            }
+
+            defBox.innerHTML = output;
+        } else {
+            defBox.innerHTML = "<span style='color:red;'>No definition available.</span>";
+        }
+    } catch (err) {
+        defBox.innerHTML = "<span style='color:red;'>Error fetching definition.</span>";
+    }
+}
+
+async function getDefinition() {
+    const word = document.getElementById('wordInput').value.toLowerCase().trim();
+    if (!word) {
+        alert('Please enter a word first!');
+        return;
+    }
+    const defBox = document.getElementById('wordDefinition');
+    defBox.innerHTML = "<em>Loading definition...</em>";
+    try {
+        const response = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${word}`);
+        if (!response.ok) {
+            defBox.innerHTML = "<span style='color:red;'>No definition found.</span>";
+            return;
+        }
+        const data = await response.json();
+        if (data[0]) {
+            let output = "";
+
+            // Show phonetics at the very top if available
+            if (data[0].phonetics && data[0].phonetics.length > 0) {
+                const phonetic = data[0].phonetics.find(p => p.text) || {};
+                const audio = data[0].phonetics.find(p => p.audio) || {};
+                output += "<div style='margin-bottom:10px;'>";
+                if (phonetic.text) {
+                    output += `<p><strong>Phonetic:</strong> ${phonetic.text}</p>`;
+                }
+                if (audio.audio) {
+                    output += `<button onclick="new Audio('${audio.audio}').play()">🔊 Play Pronunciation</button>`;
+                }
+                output += "</div><hr>";
+            }
+
+            // Meanings and definitions
+            if (data[0].meanings && data[0].meanings.length > 0) {
+                data[0].meanings.forEach((meaning) => {
+                    output += `<div style="margin-bottom:10px;"><strong>${meaning.partOfSpeech}:</strong><ul>`;
+                    meaning.definitions.slice(0,3).forEach(defObj => {
+                        output += `<li>${defObj.definition}`;
+                        if (defObj.example) {
+                            output += `<br><em>Example: ${defObj.example}</em>`;
+                        }
+                        output += `</li>`;
+                    });
+                    output += "</ul></div>";
+                });
+            }
+
+            defBox.innerHTML = output;
+        } else {
+            defBox.innerHTML = "<span style='color:red;'>No definition available.</span>";
+        }
+    } catch (err) {
+        defBox.innerHTML = "<span style='color:red;'>Error fetching definition.</span>";
+    }
+}
+</script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'986428d9b2b43eb5',t:'MTc1OTA3MjE0Mi4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
